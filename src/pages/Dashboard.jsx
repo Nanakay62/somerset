@@ -15,6 +15,9 @@ export default function Dashboard() {
 
   const [links, setLinks] = useState(null); // null = loading
   const [counts, setCounts] = useState({});
+  const [linkToDelete, setLinkToDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState(null);
   const tourStartedRef = useRef(false);
 
   const load = useCallback(async () => {
@@ -28,6 +31,22 @@ export default function Dashboard() {
   }, []);
 
   useEffect(() => { load(); }, [load]);
+
+  async function confirmDelete() {
+    if (!linkToDelete) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      const { error } = await supabase.from('links').delete().eq('id', linkToDelete.id);
+      if (error) throw error;
+      setLinks((prev) => (prev ? prev.filter((l) => l.id !== linkToDelete.id) : prev));
+      setLinkToDelete(null);
+    } catch (err) {
+      setDeleteError(err.message || 'Failed to delete link.');
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   // First-time user onboarding tour trigger
   useEffect(() => {
@@ -100,12 +119,27 @@ export default function Dashboard() {
                     <h3 className="font-semibold text-slate-900 text-sm leading-snug break-words">
                       {l.product_name}
                     </h3>
-                    <RouterLink
-                      to={`/links/${l.id}`}
-                      className="shrink-0 inline-flex items-center text-xs font-semibold text-brand-700 bg-brand-50 hover:bg-brand-100 px-2.5 py-1 rounded transition-colors"
-                    >
-                      Analytics →
-                    </RouterLink>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <RouterLink
+                        to={`/links/${l.id}`}
+                        className="inline-flex items-center text-xs font-semibold text-brand-700 bg-brand-50 hover:bg-brand-100 px-2.5 py-1 rounded transition-colors"
+                      >
+                        Analytics →
+                      </RouterLink>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDeleteError(null);
+                          setLinkToDelete(l);
+                        }}
+                        className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600 transition-colors"
+                        title="Delete link"
+                      >
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" className="h-4 w-4">
+                          <path fillRule="evenodd" d="M5 3.25V4H2.75a.75.75 0 0 0 0 1.5h.3l.815 8.15A1.5 1.5 0 0 0 5.357 15h5.285a1.5 1.5 0 0 0 1.493-1.35l.815-8.15h.3a.75.75 0 0 0 0-1.5H11v-.75A2.25 2.25 0 0 0 8.75 1h-1.5A2.25 2.25 0 0 0 5 3.25Zm2.25-.75a.75.75 0 0 0-.75.75V4h3v-.75a.75.75 0 0 0-.75-.75h-1.5ZM6.05 6a.75.75 0 0 1 .787.713l.275 5.5a.75.75 0 0 1-1.498.074l-.275-5.5A.75.75 0 0 1 6.05 6Zm3.9 0a.75.75 0 0 1 .712.787l-.275 5.5a.75.75 0 1 1-1.498-.074l.275-5.5a.75.75 0 0 1 .786-.713Z" clipRule="evenodd" />
+                        </svg>
+                      </button>
+                    </div>
                   </div>
                   <div className="flex items-center justify-between gap-2 rounded-md bg-slate-50 border border-slate-200/80 px-2.5 py-1.5 min-w-0">
                     <code className="text-xs text-slate-600 truncate min-w-0 flex-1">
@@ -133,7 +167,7 @@ export default function Dashboard() {
                     <th className="px-6 py-3 font-medium">Link</th>
                     <th className="px-6 py-3 font-medium">Clicks</th>
                     <th className="px-6 py-3 font-medium">Created</th>
-                    <th className="px-6 py-3" />
+                    <th className="px-6 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -151,12 +185,27 @@ export default function Dashboard() {
                         {new Date(l.created_at).toLocaleDateString()}
                       </td>
                       <td className="px-6 py-3 text-right whitespace-nowrap">
-                        <RouterLink
-                          to={`/links/${l.id}`}
-                          className="font-medium text-brand-700 hover:underline"
-                        >
-                          Analytics →
-                        </RouterLink>
+                        <div className="flex items-center justify-end gap-3">
+                          <RouterLink
+                            to={`/links/${l.id}`}
+                            className="font-medium text-brand-700 hover:underline"
+                          >
+                            Analytics →
+                          </RouterLink>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDeleteError(null);
+                              setLinkToDelete(l);
+                            }}
+                            className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600 transition-colors"
+                            title="Delete link"
+                          >
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" className="h-4 w-4">
+                              <path fillRule="evenodd" d="M5 3.25V4H2.75a.75.75 0 0 0 0 1.5h.3l.815 8.15A1.5 1.5 0 0 0 5.357 15h5.285a1.5 1.5 0 0 0 1.493-1.35l.815-8.15h.3a.75.75 0 0 0 0-1.5H11v-.75A2.25 2.25 0 0 0 8.75 1h-1.5A2.25 2.25 0 0 0 5 3.25Zm2.25-.75a.75.75 0 0 0-.75.75V4h3v-.75a.75.75 0 0 0-.75-.75h-1.5ZM6.05 6a.75.75 0 0 1 .787.713l.275 5.5a.75.75 0 0 1-1.498.074l-.275-5.5A.75.75 0 0 1 6.05 6Zm3.9 0a.75.75 0 0 1 .712.787l-.275 5.5a.75.75 0 1 1-1.498-.074l.275-5.5a.75.75 0 0 1 .786-.713Z" clipRule="evenodd" />
+                            </svg>
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -166,6 +215,52 @@ export default function Dashboard() {
           </>
         )}
       </div>
+
+      {/* Delete Confirmation Modal */}
+      {linkToDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xl animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-600">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="h-5 w-5">
+                  <path fillRule="evenodd" d="M8.75 1A2.75 2.75 0 0 0 6 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 1 0 .23 1.482l.149-.022.841 10.518A2.75 2.75 0 0 0 7.596 19h4.807a2.75 2.75 0 0 0 2.742-2.53l.841-10.52.149.023a.75.75 0 0 0 .23-1.482A41.03 41.03 0 0 0 14 4.193V3.75A2.75 2.75 0 0 0 11.25 1h-2.5ZM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4ZM8.58 7.72a.75.75 0 0 0-1.5.06l.3 7.5a.75.75 0 1 0 1.5-.06l-.3-7.5Zm4.34.06a.75.75 0 1 0-1.5-.06l-.3 7.5a.75.75 0 1 0 1.5.06l.3-7.5Z" clipRule="evenodd" />
+                </svg>
+              </div>
+              <div>
+                <h3 className="text-base font-semibold text-slate-900">Delete smart link?</h3>
+                <p className="text-xs text-slate-500">This action cannot be undone.</p>
+              </div>
+            </div>
+
+            <p className="mt-3 text-sm text-slate-600">
+              Are you sure you want to delete <strong className="text-slate-900">{linkToDelete.product_name}</strong>? This will permanently remove its routing destinations and all click analytics.
+            </p>
+
+            {deleteError && (
+              <p className="mt-3 rounded-md bg-red-50 p-2 text-xs text-red-600">{deleteError}</p>
+            )}
+
+            <div className="mt-5 flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setLinkToDelete(null)}
+                disabled={deleting}
+                className="rounded-md border border-slate-300 px-3.5 py-1.5 text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-100 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirmDelete}
+                disabled={deleting}
+                className="rounded-md bg-red-600 px-4 py-1.5 text-xs sm:text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50 transition-colors"
+              >
+                {deleting ? 'Deleting…' : 'Delete link'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </Layout>
   );
 }
